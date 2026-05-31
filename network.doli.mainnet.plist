@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+
+<!--
+  network.doli.mainnet.plist
+  ──────────────────────────
+  A LaunchAgent plist for running a DOLI mainnet node on macOS.
+
+  BEFORE YOU USE THIS FILE:
+    1. Replace YOUR_USERNAME (two places below) with your macOS username.
+       To find your username, open Terminal and type:  whoami
+    2. Save this file as-is — don't rename it.
+    3. Follow the README-macos-setup.md for placement and loading instructions.
+-->
+
+<plist version="1.0">
+<dict>
+
+  <!-- ── Identity ──────────────────────────────────────────────────────────
+       This is the internal name macOS uses to track the service.
+       Do not change it — DOLI tools look for this exact label.
+  -->
+  <key>Label</key>
+  <string>network.doli.mainnet</string>
+
+  <!-- ── Command to run ────────────────────────────────────────────────────
+       Each word or flag in the command is a separate <string> entry.
+       This runs: /usr/local/bin/doli-node --network mainnet run --producer --yes --force-start
+
+       If your doli-node binary is in a different location, update the first
+       <string> to match. Common alternatives:
+         /opt/homebrew/bin/doli-node   (Apple Silicon Macs via Homebrew)
+         /usr/local/bin/doli-node      (Intel Macs via Homebrew, or manual install)
+  -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/doli-node</string>
+    <string>--network</string>
+    <string>mainnet</string>
+    <string>run</string>
+    <string>--producer</string>
+    <string>--yes</string>
+    <string>--force-start</string>
+  </array>
+
+  <!-- ── Auto-start on login ───────────────────────────────────────────────
+       true  = start the node automatically when you log in to your Mac.
+       false = you would have to start it manually every time.
+       Keep this set to true for a node you want running around the clock.
+  -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <!-- ── Restart on crash ──────────────────────────────────────────────────
+       true  = if the node process stops for any reason (crash, error, etc.),
+               macOS will automatically restart it.
+       false = it stays stopped until you manually start it again.
+       Keep this set to true so your node stays up without you babysitting it.
+  -->
+  <key>KeepAlive</key>
+  <true/>
+
+  <!-- ── Log file (standard output) ───────────────────────────────────────
+       This is where your node writes its normal output (activity, block
+       production, peer connections, etc.).
+
+       REPLACE YOUR_USERNAME with your actual macOS username.
+       Example: /Users/alice/Library/Logs/doli/mainnet.log
+  -->
+  <key>StandardOutPath</key>
+  <string>/Users/YOUR_USERNAME/Library/Logs/doli/mainnet.log</string>
+
+  <!-- ── Log file (error output) ───────────────────────────────────────────
+       Errors go here too. Both normal output and errors go to the same file
+       so you only need to watch one place.
+
+       REPLACE YOUR_USERNAME with your actual macOS username.
+  -->
+  <key>StandardErrorPath</key>
+  <string>/Users/YOUR_USERNAME/Library/Logs/doli/mainnet.log</string>
+
+  <!-- ── File descriptor limit ─────────────────────────────────────────────
+       Nodes open a lot of network connections simultaneously. This raises
+       the per-process limit on how many files/connections can be open at once.
+       65535 is the recommended value for a DOLI mainnet node.
+       You don't need to change this.
+  -->
+  <key>SoftResourceLimits</key>
+  <dict>
+    <key>NumberOfFiles</key>
+    <integer>65535</integer>
+  </dict>
+
+</dict>
+</plist>
