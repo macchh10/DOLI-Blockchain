@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+
+<!--
+  network.doli.startup-notify.plist
+  ──────────────────────────────────
+  A LaunchAgent that fires once at login and sends you a notification if your
+  computer just restarted (e.g. after a power outage or unexpected shutdown).
+
+  BEFORE YOU USE THIS FILE:
+    1. Replace YOUR_USERNAME (one place below) with your macOS username.
+       To find your username, open Terminal and type:  whoami
+    2. Edit notify-startup.sh to set your ntfy.sh topic if you want phone alerts.
+    3. Follow the README-macos-setup.md for placement and loading instructions.
+-->
+
+<plist version="1.0">
+<dict>
+
+  <!-- ── Identity ──────────────────────────────────────────────────────────
+       Internal name macOS uses to track this service. Do not change it.
+  -->
+  <key>Label</key>
+  <string>network.doli.startup-notify</string>
+
+  <!-- ── Script to run ─────────────────────────────────────────────────────
+       Calls notify-startup.sh, which checks if the computer just booted and
+       sends a notification if so.
+
+       REPLACE YOUR_USERNAME with your actual macOS username.
+       Example: /Users/alice/Library/LaunchAgents/doli-notify-startup.sh
+  -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/YOUR_USERNAME/Library/LaunchAgents/doli-notify-startup.sh</string>
+  </array>
+
+  <!-- ── Run once at login, then exit ──────────────────────────────────────
+       RunAtLoad: true  = run the script as soon as you log in.
+       KeepAlive: false = run it once and stop (this is not a persistent service).
+  -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <false/>
+
+</dict>
+</plist>
