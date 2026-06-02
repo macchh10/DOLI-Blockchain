@@ -140,6 +140,66 @@ Press `Ctrl + C` to stop watching the log.
 
 ---
 
+## Step 7 — Get Notified When Your Computer Restarts (Recommended)
+
+By default, nothing tells you when your computer restarts — whether from a power
+outage, an update, or any other reason. The steps below add a lightweight
+notification that fires automatically whenever your Mac boots and you log back in.
+
+You'll get a macOS notification on your Mac. If you set a topic in the script,
+you'll also get a push alert on your phone via the free **ntfy** app.
+
+### 7a — Copy the notification script
+
+```
+mkdir -p ~/Library/LaunchAgents
+cp /path/to/doli-notify-startup.sh ~/Library/LaunchAgents/doli-notify-startup.sh
+chmod +x ~/Library/LaunchAgents/doli-notify-startup.sh
+```
+
+Replace `/path/to/` with wherever you saved the file. If it's on your Desktop:
+
+```
+cp ~/Desktop/doli-notify-startup.sh ~/Library/LaunchAgents/doli-notify-startup.sh
+chmod +x ~/Library/LaunchAgents/doli-notify-startup.sh
+```
+
+### 7b — (Optional) Enable phone notifications
+
+If you want alerts on your phone:
+
+1. Install the free **ntfy** app on your phone ([iOS](https://apps.apple.com/app/ntfy/id1625396347) / [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)).
+2. Open the app and subscribe to a topic — pick any name that's hard to guess,
+   for example `my-doli-node-abc123`. Tap the **+** button and type your topic name.
+3. Open `~/Library/LaunchAgents/doli-notify-startup.sh` in a text editor.
+4. Find the line that says `NTFY_TOPIC=""` and add your topic name between the quotes:
+   ```
+   NTFY_TOPIC="my-doli-node-abc123"
+   ```
+5. Save the file.
+
+### 7c — Copy and edit the notification plist
+
+Open `network.doli.startup-notify.plist` in a text editor. Find the line that
+says `YOUR_USERNAME` and replace it with your macOS username (same as Step 1).
+
+Then copy it to the right folder:
+
+```
+cp /path/to/network.doli.startup-notify.plist ~/Library/LaunchAgents/network.doli.startup-notify.plist
+```
+
+### 7d — Load the notification service
+
+```
+launchctl load ~/Library/LaunchAgents/network.doli.startup-notify.plist
+```
+
+That's it. The next time your computer restarts and you log in, you'll receive a
+notification letting you know the computer restarted and the node is coming back online.
+
+---
+
 ## Common Commands
 
 | What you want to do | Command |
@@ -182,14 +242,29 @@ online without you physically pressing a button.
 Turn this **ON**.
 
 If the power goes out while you're away — even for a second — your Mac Mini
-will reboot on its own when power comes back. And because your LaunchAgent is
-set up with `RunAtLoad: true`, macOS will automatically restart your node as
-soon as you're logged in. Without this setting, a brief power blip at 3am means
-your node is down until you manually turn the machine back on.
+will reboot on its own when power comes back. Without this setting, a brief
+power blip at 3am means your node is down until you manually turn the machine
+back on.
 
-> **Tip:** If you pair this with automatic login (System Settings → Users & Groups
-> → your user → enable automatic login), the Mac will boot, log itself in, and
-> bring your node back up completely hands-free after a power failure.
+### 4. Enable automatic login
+
+Go to **System Settings → Users & Groups** → click your user → turn on
+**Automatic login**.
+
+This is the most important setting for a 24/7 node. Here's why: when your Mac
+restarts (power outage, update, anything), it boots to a login screen and sits
+there — doing nothing — until someone types a password. Automatic login tells
+macOS to skip that screen, log in on its own, and immediately load your
+LaunchAgents (including your DOLI node and the startup notification).
+
+Without automatic login:
+- Your node stays offline until you physically sit down and log in.
+- You won't receive any notifications because the notification script only runs
+  after login.
+
+With automatic login:
+- Your Mac boots, logs itself in, starts the node, and sends you an alert —
+  all without you touching anything.
 
 ---
 
@@ -230,12 +305,50 @@ launchctl unload ~/Library/LaunchAgents/network.doli.mainnet.plist
 launchctl load ~/Library/LaunchAgents/network.doli.mainnet.plist
 ```
 
+**My node didn't restart automatically after a power outage**
+
+There are two things to check:
+
+1. **Did you load the LaunchAgent before the outage?**
+   The `launchctl load` command is what registers the service with macOS. You
+   only need to do this once — it persists across reboots. But if you never ran
+   it (e.g. you only downloaded the files), there's nothing registered to restart.
+   Run this to check:
+   ```
+   launchctl list | grep network.doli.mainnet
+   ```
+   If it returns nothing, the service was never loaded. Go back to Step 5.
+
+2. **Is automatic login enabled?**
+   LaunchAgents only run after a user logs in. If your Mac booted to a login
+   screen and waited for you to type your password, the node was offline the
+   entire time. Enable automatic login (see macOS Energy Settings, item 4 above)
+   so the Mac logs in and restarts the node on its own.
+
+**I'm not receiving phone notifications after a restart**
+
+- Check that `NTFY_TOPIC` is set correctly in
+  `~/Library/LaunchAgents/doli-notify-startup.sh` (no extra spaces or quotes
+  around the value).
+- Make sure you subscribed to the exact same topic name in the ntfy app.
+- Confirm the notification plist is loaded:
+  ```
+  launchctl list | grep network.doli.startup-notify
+  ```
+  If it returns nothing, run Step 7d again.
+- Notifications only fire if the system booted within the last 10 minutes.
+  If you log in more than 10 minutes after booting, no notification is sent
+  (to avoid false alerts from normal logins). You can raise the `BOOT_THRESHOLD`
+  value in the script if needed.
+
 ---
 
 ## File Locations Reference
 
 | File | Path |
 |---|---|
-| Plist (the config file) | `~/Library/LaunchAgents/network.doli.mainnet.plist` |
+| Node plist | `~/Library/LaunchAgents/network.doli.mainnet.plist` |
+| Notification plist | `~/Library/LaunchAgents/network.doli.startup-notify.plist` |
+| Notification script | `~/Library/LaunchAgents/doli-notify-startup.sh` |
 | Log file | `~/Library/Logs/doli/mainnet.log` |
 | Node binary | `/usr/local/bin/doli-node` (Intel) or `/opt/homebrew/bin/doli-node` (Apple Silicon) |
